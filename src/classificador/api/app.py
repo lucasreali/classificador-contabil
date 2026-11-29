@@ -146,4 +146,23 @@ def create_app(settings: Settings, *, repository: ImportRepository | None = None
             items=[ErrorOut.from_stored(error) for error in errors],
         )
 
+    @app.post("/imports/{import_id}/reclassify", status_code=status.HTTP_202_ACCEPTED)
+    async def reclassify(
+        import_id: UUID,
+        request: Request,
+        repo: Repo,
+        ignore_cache: bool = False,
+    ) -> ImportOut:
+        """Pede uma nova classificação. `ignore_cache=true` pergunta de novo ao LLM mesmo o
+        que já está no cache (ex.: depois de corrigir o prompt ou trocar de modelo)."""
+        if not await repo.request_reclassification(import_id, ignore_cache=ignore_cache):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "importação não encontrada")
+        relay: OutboxRelay | None = request.app.state.relay
+        if relay is not None:
+            relay.notify()
+        record = await repo.get(import_id)
+        if record is None:  # apagada entre as duas consultas
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "importação não encontrada")
+        return ImportOut.from_record(record)
+
     return app

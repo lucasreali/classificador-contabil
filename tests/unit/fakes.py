@@ -17,6 +17,7 @@ class InMemoryImportRepository(ImportRepository):
     def __init__(self) -> None:
         self.records: dict[UUID, ImportRecord] = {}
         self.stored_errors: dict[UUID, list[StoredError]] = {}
+        self.reclassifications: list[tuple[UUID, bool]] = []
 
     async def save(self, original_filename: str | None, rows: Iterable[RowResult]) -> ImportRecord:
         materialized = list(rows)
@@ -54,3 +55,10 @@ class InMemoryImportRepository(ImportRepository):
 
     async def errors(self, import_id: UUID) -> list[StoredError]:
         return self.stored_errors.get(import_id, [])
+
+    async def request_reclassification(self, import_id: UUID, *, ignore_cache: bool) -> bool:
+        record = self.records.get(import_id)
+        if record is None:
+            return False
+        self.reclassifications.append((import_id, ignore_cache))
+        return True

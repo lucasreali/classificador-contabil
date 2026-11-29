@@ -102,3 +102,18 @@ def test_importacao_inexistente(client: TestClient) -> None:
 
 def test_health_sem_banco_nos_testes(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_reclassificacao(client: TestClient, repo: InMemoryImportRepository) -> None:
+    created = client.post(
+        "/imports",
+        content="date,description,amount\n2024-03-01,a,1\n",
+        headers={"content-type": CSV},
+    ).json()
+
+    response = client.post(f"/imports/{created['id']}/reclassify?ignore_cache=true")
+
+    assert response.status_code == 202
+    assert [(str(i), flag) for i, flag in repo.reclassifications] == [(created["id"], True)]
+    missing = "00000000-0000-0000-0000-000000000000"
+    assert client.post(f"/imports/{missing}/reclassify").status_code == 404

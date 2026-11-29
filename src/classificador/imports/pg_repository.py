@@ -7,7 +7,11 @@ from psycopg.rows import class_row, dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
-from classificador.domain.events import IMPORT_COMPLETED, ClassificationRequest
+from classificador.domain.events import (
+    CLASSIFICATION_REQUESTED,
+    IMPORT_COMPLETED,
+    ClassificationRequest,
+)
 from classificador.domain.transactions import InvalidRow, RowResult
 from classificador.imports.repository import (
     ClassificationState,
@@ -121,6 +125,24 @@ class PgImportRepository(ImportRepository):
                 (import_id,),
             )
             return await cur.fetchall()
+
+    async def request_reclassification(self, import_id: UUID, *, ignore_cache: bool) -> bool:
+        async with self._pool.connection() as conn, conn.transaction():
+            cur = await conn.execute(
+                "UPDATE import_classifications"
+                "   SET status = 'pending', requested_at = now(), llm_calls = 0, attempts = 0,"
+                "       error_message = NULL, started_at = NULL, finished_at = NULL"
+                " WHERE import_id = %s",
+                (import_id,),
+            )
+            if cur.rowcount == 0:
+                return False
+            event = ClassificationRequest(import_id=import_id, ignore_cache=ignore_cache)
+            await conn.execute(
+                "INSERT INTO outbox_events (event_type, payload) VALUES (%s, %s)",
+                (CLASSIFICATION_REQUESTED, Jsonb(event.model_dump(mode="json"))),
+            )
+        return True
 
 
 async def _fetch_import(conn: AsyncConnection, import_id: UUID) -> ImportRecord | None:

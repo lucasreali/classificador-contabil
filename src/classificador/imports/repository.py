@@ -55,3 +55,8 @@ class ImportRepository(ABC):
 
     @abstractmethod
     async def errors(self, import_id: UUID) -> list[StoredError]: ...
+
+    @abstractmethod
+    async def request_reclassification(self, import_id: UUID, *, ignore_cache: bool) -> bool:
+        """Volta a classificação para `pending`, zera o contador de chamadas e grava o evento
+        classification.requested no outbox, numa transação. False se a importação não existe."""
