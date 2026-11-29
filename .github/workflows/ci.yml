@@ -34,3 +34,18 @@ jobs:
       - run: uv run mypy
       # O runner ubuntu já tem Docker: os testes de integração sobem Postgres e RabbitMQ reais.
       - run: uv run pytest
+
+  docker:
+    name: Build da imagem e subida sem a chave do Gemini
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Sem GEMINI_API_KEY: a stack precisa subir saudável, com o worker em modo degradado.
+      - run: docker compose up -d --build --wait
+      - run: |
+          curl -fsS localhost:8000/health
+          curl -fsS localhost:8001/health | grep -q '"classification":"disabled"'
+      - if: failure()
+        run: docker compose logs
+      - run: docker compose down

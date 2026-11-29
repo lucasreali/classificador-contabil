@@ -1,5 +1,15 @@
 name: classificador-contabil
 
+x-app-env: &app-env
+  DATABASE_URL: postgresql://classificador:classificador@postgres:5432/classificador
+  RABBITMQ_URL: amqp://classificador:classificador@rabbitmq:5672/
+
+# Healthcheck sem curl (a imagem slim não tem): o próprio Python consulta o /health.
+x-healthcheck: &healthcheck
+  interval: 2s
+  timeout: 3s
+  retries: 30
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -32,6 +42,51 @@ services:
       interval: 5s
       timeout: 10s
       retries: 30
+
+  migrate:
+    build: .
+    image: classificador-contabil:local
+    command: ["classificador-migrate"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: .
+    image: classificador-contabil:local
+    command: ["classificador-api"]
+    environment:
+      <<: *app-env
+      PORT: 8000
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=2)"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: classificador-contabil:local
+    command: ["classificador-worker"]
+    environment:
+      <<: *app-env
+      PORT: 8001
+      # Sem a chave, o worker sobe, avisa no log e não classifica (os pedidos esperam na fila).
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    ports:
+      - "${WORKER_PORT:-8001}:8001"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8001/health', timeout=2)"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
 
 volumes:
   postgres-data:
