@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     # Opcional: sem chave, o sistema sobe e importa, mas não classifica.
     gemini_api_key: SecretStr | None = None
 
+    # Descrições distintas por chamada ao LLM: menos chamadas, mas resposta maior.
+    classification_batch_size: int = Field(default=100, gt=0, le=500)
+    # Teto de chamadas por pedido de classificação (somando retentativas). Atingido, a
+    # importação termina como `partial` e o resto fica sem categoria.
+    max_llm_calls_per_import: int = Field(default=50, gt=0)
+    # Abaixo disso, a categoria vira "outros" e a transação vai para revisão.
+    min_confidence: float = Field(default=0.6, ge=0, le=1)
+
     @property
     def classification_enabled(self) -> bool:
         return self.gemini_api_key is not None and bool(self.gemini_api_key.get_secret_value())
