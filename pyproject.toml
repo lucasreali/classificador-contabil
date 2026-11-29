@@ -13,6 +13,7 @@ dependencies = [
     "google-genai>=3.6.1",
     "httpx2>=2.16.2",
     "pamqp>=5.0.0",
+    "prometheus-client>=0.26.0",
     "psycopg-pool>=3.3.3",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
