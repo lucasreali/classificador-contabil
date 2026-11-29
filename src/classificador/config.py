@@ -16,6 +16,16 @@ class Settings(BaseSettings):
     # Todas as linhas inválidas são contadas; só as primeiras têm o detalhe guardado.
     max_stored_errors: int = Field(default=1_000, ge=0)
 
+    classification_queue: str = "classifications"
+    # Espera antes de cada retentativa (5 s, 30 s, 2 min). Esgotadas, a mensagem vai para a DLQ.
+    retry_delays_ms: tuple[int, ...] = (5_000, 30_000, 120_000)
+
+    # Relay do outbox: avisado logo após cada upload e, como rede de segurança, por polling.
+    outbox_poll_interval_s: float = Field(default=2.0, gt=0)
+    outbox_batch_size: int = Field(default=100, gt=0)
+    # Com o broker fora, a publicação não pode prender o relay para sempre.
+    publish_timeout_s: float = Field(default=5.0, gt=0)
+
     # Opcional: sem chave, o sistema sobe e importa, mas não classifica.
     gemini_api_key: SecretStr | None = None
 
