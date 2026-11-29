@@ -5,9 +5,11 @@ from fastapi import FastAPI
 
 from classificador.api.app import create_app
 from classificador.config import Settings
+from classificador.logging_setup import configure_logging
 
 
 def app_factory() -> FastAPI:
+    configure_logging()
     return create_app(Settings())  # lê o ambiente na subida do processo
 
 

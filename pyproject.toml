@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 classificador-api = "classificador.api.main:main"
 classificador-migrate = "classificador.db.migrate:main"
+classificador-worker = "classificador.worker.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

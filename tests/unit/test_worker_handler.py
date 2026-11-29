@@ -31,7 +31,7 @@ class FakeMessage:
     async def ack(self) -> None:
         self.acked = True
 
-    async def nack(self, requeue: bool = True) -> None:
+    async def nack(self, *, requeue: bool = True) -> None:
         self.nacked = requeue
 
 
