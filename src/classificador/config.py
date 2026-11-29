@@ -28,6 +28,10 @@ class Settings(BaseSettings):
 
     # Opcional: sem chave, o sistema sobe e importa, mas não classifica.
     gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Abaixo do RPM da cota gratuita: espaçar do lado do cliente sai mais barato que tomar 429.
+    gemini_requests_per_minute: float = Field(default=10, gt=0)
+    gemini_timeout_s: float = Field(default=60, gt=0)
 
     # Descrições distintas por chamada ao LLM: menos chamadas, mas resposta maior.
     classification_batch_size: int = Field(default=100, gt=0, le=500)
