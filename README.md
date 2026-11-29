@@ -1,5 +1,6 @@
 # Classificador contábil
 
+[![CI](https://github.com/lucasreali/classificador-contabil/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lucasreali/classificador-contabil/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
