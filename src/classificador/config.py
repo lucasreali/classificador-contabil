@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     database_url: PostgresDsn
     rabbitmq_url: str = Field(pattern=r"^amqps?://")
 
+    # Upload: o arquivo inteiro é gravado numa transação só, então há um teto.
+    max_upload_bytes: int = Field(default=100 * 1024 * 1024, gt=0)
+    # Todas as linhas inválidas são contadas; só as primeiras têm o detalhe guardado.
+    max_stored_errors: int = Field(default=1_000, ge=0)
+
     # Opcional: sem chave, o sistema sobe e importa, mas não classifica.
     gemini_api_key: SecretStr | None = None
 

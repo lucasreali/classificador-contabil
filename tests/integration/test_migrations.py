@@ -69,7 +69,10 @@ def test_apagar_importacao_apaga_transacoes_erros_e_estado(conn: psycopg.Connect
     conn.execute("DELETE FROM imports WHERE id = %s", (import_id,))
 
     for table in ("transactions", "import_errors", "import_classifications"):
-        count = conn.execute(f"SELECT count(*) FROM {table}").fetchone()  # noqa: S608
+        count = conn.execute(
+            f"SELECT count(*) FROM {table} WHERE import_id = %s",  # noqa: S608
+            (import_id,),
+        ).fetchone()
         assert count == (0,), table
 
 
