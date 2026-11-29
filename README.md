@@ -303,7 +303,44 @@ acurácia por categoria, matriz de confusão e cada erro. No CI, um job separado
 avaliação a cada push para `main` e **falha se a acurácia cair abaixo de
 [`eval/limite.toml`](eval/limite.toml)**.
 
-> **Resultado:** ainda não medido. Esta seção recebe o número da primeira execução real.
+### Última avaliação
+
+`gemini-3.5-flash-lite`, prompt `v1-c5b8984d`, 2 chamadas (lotes de 100), em 2026-11-29.
+Relatório completo, com a matriz de confusão: [`eval/resultado.md`](eval/resultado.md).
+
+| Métrica | Valor |
+|---|---:|
+| **Acurácia geral** | **95,5%** (191/200) |
+| Enviados para revisão | 4,0% (8/200) |
+| Acurácia do que é aplicado sem revisão | 95,8% (184/192) |
+| Limite no CI | 90% |
+
+| Categoria | Acurácia | | Categoria | Acurácia |
+|---|---:|---|---|---:|
+| Alimentação | 20/20 | | Impostos e taxas | 16/16 |
+| Transporte | 18/18 | | Transferências | 17/18 |
+| Moradia | 15/16 | | Salário e receitas | 16/16 |
+| Saúde | 16/16 | | Compras | 18/18 |
+| Lazer | 18/18 | | Serviços financeiros | 20/20 |
+| Educação | 10/12 | | Outros | 7/12 |
+
+**O que os 9 erros mostram:**
+
+- **Fronteira entre categorias, não estabelecimento desconhecido.** `LIVRARIA CULTURA` e
+  `PAPELARIA KALUNGA` (gabarito: educação) e `LEROY MERLIN` (gabarito: moradia) foram para
+  compras, com confiança alta. O modelo reconheceu as lojas; a discordância é sobre o
+  critério. São casos que um plano de contas da empresa resolveria com uma regra explícita.
+- **O modelo evita `outros`.** 5 dos 12 lançamentos genéricos (`SAQUE BANCO 24 HORAS`,
+  `PAYPAL *PAYPAL`, `APPLE.COM/BILL`) receberam uma categoria concreta, com confiança entre
+  0,7 e 0,9, que fica acima do mínimo e escapa da revisão. É o erro mais caro do conjunto,
+  porque entra nos lançamentos sem ninguém olhar.
+- **A confiança do modelo não basta como filtro.** Os erros têm confiança média de 0,82, e
+  6 dos 9 estão em 0,8 ou mais: o mínimo de 0,6 não os pega. Medir quanto um mínimo maior
+  custaria em acertos enviados à revisão é o próximo passo da avaliação.
+
+O número vem de uma execução: o modelo não é determinístico, e o limite do CI tem margem
+para essa oscilação. O job de avaliação roda a cada push para `main` e publica o relatório
+como artefato.
 
 Um lançamento enviado para revisão conta como erro na acurácia geral (a menos que o gabarito
 seja `outros`), então o número é conservador. O relatório mostra também a acurácia do que é
@@ -437,6 +474,6 @@ Python 3.12 e 3.14; build da imagem e subida da stack **sem a chave**, conferind
 | 1 | Importação em stream com `COPY`, validação e relatório de erros | Concluída |
 | 2 | Outbox transacional, RabbitMQ com retry por TTL e DLQ | Concluída |
 | 3 | Classificação com Gemini e Pydantic, cache, lotes, teto e `UPDATE ... FROM` em lotes | Concluída |
-| 4 | Avaliação com 200 lançamentos rotulados e limite de acurácia no CI | Em andamento: falta a primeira execução real |
+| 4 | Avaliação com 200 lançamentos rotulados e limite de acurácia no CI | Concluída: 95,5% |
 | 5 | Revisão humana: corrigir categoria pela API e usar as correções como exemplos no prompt | Planejada |
 | 6 | Conciliação bancária: casar lançamentos com documentos (notas, boletos, faturas) | Planejada |

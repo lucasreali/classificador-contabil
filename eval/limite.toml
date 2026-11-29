@@ -1,4 +1,5 @@
 # Acurácia geral mínima na avaliação com o Gemini de verdade (job "eval" do CI).
-# PROVISÓRIO: será fixado depois da primeira avaliação real, alguns pontos abaixo do
-# resultado medido, para pegar regressões sem falhar por oscilação do modelo.
-min_accuracy = 0.80
+# Primeira avaliação real (2026-11-29, gemini-3.5-flash-lite, prompt v1-c5b8984d): 95,5%.
+# O limite fica 5,5 pontos abaixo: pega regressões (prompt, modelo, regras) sem falhar por
+# oscilação normal do modelo entre execuções.
+min_accuracy = 0.90
