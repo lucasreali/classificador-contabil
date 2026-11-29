@@ -24,7 +24,7 @@ jobs:
         python: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v8
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -71,7 +71,7 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.secret.outputs.present == 'true'
-        uses: astral-sh/setup-uv@v8
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
       - if: steps.secret.outputs.present == 'true'
@@ -80,7 +80,7 @@ jobs:
       - if: steps.secret.outputs.present == 'true'
         run: uv run python eval/run_eval.py --check
       - if: always() && steps.secret.outputs.present == 'true'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: resultado-avaliacao
           path: eval/resultado.md
