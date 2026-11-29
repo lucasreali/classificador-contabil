@@ -16,7 +16,8 @@ CSV = {"content-type": "text/csv"}
 def client(database_url: str) -> Iterator[TestClient]:
     settings = Settings(
         database_url=database_url,  # type: ignore[arg-type]
-        rabbitmq_url="amqp://u:p@localhost",
+        # Porta sem broker: estes testes não dependem do RabbitMQ (o evento fica no outbox).
+        rabbitmq_url="amqp://u:p@127.0.0.1:1/",
         max_stored_errors=3,
         _env_file=None,
     )

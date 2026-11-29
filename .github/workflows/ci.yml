@@ -16,6 +16,7 @@ jobs:
   quality:
     name: Lint, tipos e testes (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

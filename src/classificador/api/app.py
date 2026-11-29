@@ -15,6 +15,11 @@ from classificador.config import Settings
 from classificador.imports.csv_reader import CsvFormatError, read_rows
 from classificador.imports.pg_repository import PgImportRepository
 from classificador.imports.repository import ImportRepository
+from classificador.messaging.publisher import RabbitEventPublisher
+from classificador.messaging.routes import event_routes
+from classificador.messaging.topology import build_topology
+from classificador.outbox.relay import OutboxRelay
+from classificador.outbox.store import PgOutboxStore
 
 # Até aqui o upload fica em memória; acima disso o SpooledTemporaryFile passa para o disco.
 _SPOOL_MEMORY_BYTES = 8 * 1024 * 1024
@@ -29,6 +34,7 @@ def create_app(settings: Settings, *, repository: ImportRepository | None = None
         if repository is not None:
             app.state.pool = None
             app.state.repository = repository
+            app.state.relay = None
             yield
             return
         pool: AsyncConnectionPool[AsyncConnection] = AsyncConnectionPool(
@@ -37,9 +43,25 @@ def create_app(settings: Settings, *, repository: ImportRepository | None = None
         await pool.open()
         app.state.pool = pool
         app.state.repository = PgImportRepository(pool, settings.max_stored_errors)
+        publisher = RabbitEventPublisher(
+            settings.rabbitmq_url,
+            event_routes(settings.classification_queue),
+            build_topology(settings.classification_queue, settings.retry_delays_ms),
+            timeout_s=settings.publish_timeout_s,
+        )
+        relay = OutboxRelay(
+            PgOutboxStore(pool),
+            publisher,
+            poll_interval_s=settings.outbox_poll_interval_s,
+            batch_size=settings.outbox_batch_size,
+        )
+        app.state.relay = relay
+        relay.start()
         try:
             yield
         finally:
+            await relay.stop()
+            await publisher.close()
             await pool.close()
 
     app = FastAPI(title="Classificador contábil", lifespan=lifespan)
@@ -99,6 +121,10 @@ def create_app(settings: Settings, *, repository: ImportRepository | None = None
                         status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
                     ) from error
 
+        # O evento já está commitado no outbox; o aviso só antecipa o polling do relay.
+        relay: OutboxRelay | None = request.app.state.relay
+        if relay is not None:
+            relay.notify()
         response.headers["Location"] = f"/imports/{record.id}"
         return ImportOut.from_record(record)
 
