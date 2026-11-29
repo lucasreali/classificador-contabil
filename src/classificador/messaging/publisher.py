@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 import aio_pika
 from aio_pika.abc import AbstractChannel, AbstractConnection
+from aio_pika.connection import make_url
 
 from classificador.messaging.topology import Topology, declare
 
@@ -65,17 +66,28 @@ class RabbitEventPublisher(EventPublisher):
             self._connection = None
             self._channel = None
 
+    async def _connect(self) -> AbstractConnection:
+        """Conexão simples, e não connect_robust: a reconexão já acontece aqui, na próxima
+        publicação. Com o robust e um broker recusando o login, o desligamento da api chegou
+        a travar nos testes, com uma task de reconexão pendente.
+
+        Também não usa aio_pika.connect(): quando o connect() falha, ele não fecha a conexão
+        que criou, e o __del__ dela agenda um close() no coletor de lixo, que vira
+        "coroutine Connection.close was never awaited" se o event loop terminar antes."""
+        connection = aio_pika.Connection(make_url(self._url))
+        try:
+            await connection.connect(timeout=self._timeout_s)
+        except BaseException:
+            await connection.close()
+            raise
+        return connection
+
     async def _ensure_channel(self) -> AbstractChannel:
         async with self._lock:
             if self._channel is not None and not self._channel.is_closed:
                 return self._channel
             if self._connection is None or self._connection.is_closed:
-                # connect, e não connect_robust: a reconexão já acontece aqui, na próxima
-                # publicação. Com o robust e um broker recusando o login, o desligamento da
-                # api chegou a travar nos testes, com uma task de reconexão pendente.
-                self._connection = await asyncio.wait_for(
-                    aio_pika.connect(self._url), timeout=self._timeout_s
-                )
+                self._connection = await self._connect()
             channel = await self._connection.channel(publisher_confirms=True)
             await declare(channel, self._topology)
             self._channel = channel
