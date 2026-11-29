@@ -49,3 +49,38 @@ jobs:
       - if: failure()
         run: docker compose logs
       - run: docker compose down
+
+  eval:
+    name: Avaliação com o Gemini de verdade
+    # Só em push para main: gasta cota da API e usa o secret (que PRs de fork não recebem).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Secret configurado?
+        id: secret
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::GEMINI_API_KEY não configurada no repositório; avaliação pulada."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.secret.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v8
+        with:
+          enable-cache: true
+      - if: steps.secret.outputs.present == 'true'
+        run: uv sync --locked
+      # Falha se a acurácia cair abaixo de eval/limite.toml.
+      - if: steps.secret.outputs.present == 'true'
+        run: uv run python eval/run_eval.py --check
+      - if: always() && steps.secret.outputs.present == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: resultado-avaliacao
+          path: eval/resultado.md
