@@ -1,0 +1,4 @@
+# Acurácia geral mínima na avaliação com o Gemini de verdade (job "eval" do CI).
+# PROVISÓRIO: será fixado depois da primeira avaliação real, alguns pontos abaixo do
+# resultado medido, para pegar regressões sem falhar por oscilação do modelo.
+min_accuracy = 0.80
