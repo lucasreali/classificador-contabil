@@ -74,6 +74,10 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "-ra"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    # Avisos de depreciação de dentro do próprio testcontainers (pika, wait decorator).
+    "ignore::DeprecationWarning:testcontainers.*",
+]
 markers = [
     "integration: precisa de Docker (Testcontainers)",
 ]

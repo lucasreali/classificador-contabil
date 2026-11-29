@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     max_llm_calls_per_import: int = Field(default=50, gt=0)
     # Abaixo disso, a categoria vira "outros" e a transação vai para revisão.
     min_confidence: float = Field(default=0.6, ge=0, le=1)
+    # Linhas por UPDATE ao aplicar as categorias (uma transação por faixa de ids).
+    apply_batch_rows: int = Field(default=50_000, gt=0)
 
     @property
     def classification_enabled(self) -> bool:
